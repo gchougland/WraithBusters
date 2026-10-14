@@ -52,6 +52,7 @@ import com.hexvane.wraithbusters.util.PlayerTeleportUtil;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Transform;
+import com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle;
 import com.hypixel.hytale.protocol.packets.interface_.Page;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
@@ -1103,7 +1104,7 @@ public final class GameService {
             Ref<EntityStore> ref = findPlayerRef(world, playerUuid);
             PlayerRef pr = ref == null ? null : store.getComponent(ref, PlayerRef.getComponentType());
             if (pr != null) {
-                EventTitleUtil.showEventTitleToPlayer(pr, message, Message.empty(), true);
+                EventTitleUtil.showEventTitleToPlayer(pr, message, Message.empty(), EventTitleStyle.Major);
             }
         }
     }

@@ -24,8 +24,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.system.ItemSpatialSystem;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.ChunkFlag;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.HashSet;
@@ -213,7 +211,6 @@ public final class OfferingItemDropTickSystem extends TickingSystem<EntityStore>
         if (chunkRef == null || !chunkRef.isValid()) {
             return false;
         }
-        WorldChunk worldChunk = chunkStore.getStore().getComponent(chunkRef, WorldChunk.getComponentType());
-        return worldChunk != null && worldChunk.is(ChunkFlag.TICKING);
+        return !chunkStore.getStore().getArchetype(chunkRef).contains(ChunkStore.REGISTRY.getNonTickingComponentType());
     }
 }

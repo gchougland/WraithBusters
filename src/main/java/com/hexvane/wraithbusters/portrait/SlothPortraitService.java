@@ -19,7 +19,6 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -257,7 +256,6 @@ public final class SlothPortraitService {
         }
     }
 
-    @SuppressWarnings("deprecation")
     private static void scanWorldNow(@Nonnull World world) {
         ChunkStore chunkStore = world.getChunkStore();
         Store<ChunkStore> chunkComponentStore = chunkStore.getStore();
@@ -269,7 +267,6 @@ public final class SlothPortraitService {
         }
     }
 
-    @SuppressWarnings("deprecation")
     private static void scanVariantBlocks(
         @Nonnull World world,
         @Nonnull ChunkStore chunkStore,
@@ -291,30 +288,39 @@ public final class SlothPortraitService {
             if (chunkRef == null || !chunkRef.isValid()) {
                 continue;
             }
-            BlockChunk blockChunk = chunkComponentStore.getComponent(chunkRef, BlockChunk.getComponentType());
-            if (blockChunk == null || !blockChunk.contains(portraitIndex)) {
-                continue;
-            }
             int chunkX = ChunkUtil.xOfChunkIndex(chunkIndex);
             int chunkZ = ChunkUtil.zOfChunkIndex(chunkIndex);
-            for (int localX = 0; localX < 32; localX++) {
-                int worldX = ChunkUtil.worldCoordFromLocalCoord(chunkX, localX);
-                for (int localZ = 0; localZ < 32; localZ++) {
-                    int worldZ = ChunkUtil.worldCoordFromLocalCoord(chunkZ, localZ);
-                    for (int y = 0; y < 320; y++) {
-                        if (blockChunk.getBlock(worldX, y, worldZ) != portraitIndex) {
-                            continue;
+            // Blocks are stored per section. The extreme anchors make these two report the column's loaded range.
+            int lowestSectionY = chunkStore.lowestLoadedSectionBelow(chunkX, chunkZ, Integer.MAX_VALUE);
+            int highestSectionY = chunkStore.highestLoadedSectionAbove(chunkX, chunkZ, Integer.MIN_VALUE);
+            for (int sectionY = lowestSectionY; sectionY <= highestSectionY; sectionY++) {
+                Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReference(chunkX, sectionY, chunkZ);
+                if (sectionRef == null || !sectionRef.isValid()) {
+                    continue;
+                }
+                BlockSection section = chunkComponentStore.getComponent(sectionRef, BlockSection.getComponentType());
+                if (section == null || !section.contains(portraitIndex)) {
+                    continue;
+                }
+                for (int localX = 0; localX < ChunkUtil.SIZE; localX++) {
+                    int worldX = ChunkUtil.worldCoordFromLocalCoord(chunkX, localX);
+                    for (int localZ = 0; localZ < ChunkUtil.SIZE; localZ++) {
+                        int worldZ = ChunkUtil.worldCoordFromLocalCoord(chunkZ, localZ);
+                        for (int localY = 0; localY < ChunkUtil.SIZE; localY++) {
+                            int worldY = ChunkUtil.worldCoordFromLocalCoord(sectionY, localY);
+                            if (section.get(worldX, worldY, worldZ) != portraitIndex) {
+                                continue;
+                            }
+                            Vector3i pos = new Vector3i(worldX, worldY, worldZ);
+                            Vector3i anchor = resolvePortraitRegistrationAnchor(world, pos, variant);
+                            long anchorKey = packBlockPos(anchor);
+                            if (!registeredAnchors.add(anchorKey)) {
+                                continue;
+                            }
+                            int rotationIndex = BlockSectionQueries.getRotationIndex(world, anchor.x, anchor.y, anchor.z);
+                            RotationTuple rotationTuple = RotationTuple.get(rotationIndex);
+                            registerBlock(world, anchor, rotationTuple, variant, true);
                         }
-                        Vector3i pos = new Vector3i(worldX, y, worldZ);
-                        Vector3i anchor = resolvePortraitRegistrationAnchor(world, pos, variant);
-                        long anchorKey = packBlockPos(anchor);
-                        if (!registeredAnchors.add(anchorKey)) {
-                            continue;
-                        }
-                        BlockSection section = blockChunk.getSectionAtBlockY(anchor.y);
-                        int rotationIndex = section.getRotationIndex(anchor.x, anchor.y, anchor.z);
-                        RotationTuple rotationTuple = RotationTuple.get(rotationIndex);
-                        registerBlock(world, anchor, rotationTuple, variant, true);
                     }
                 }
             }

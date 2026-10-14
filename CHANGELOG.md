@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 10/12/2026
+
+### Changed
+
+- **Hytale Update 7** — WraithBusters now runs on Hytale Update 7 (0.7.0).
+
 ## [0.3.0] - 8/27/2026
 
 ### Changed
