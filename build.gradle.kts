@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.hexvane"
-version = "0.4.0"
+version = "0.5.0"
 val javaVersion = 25
 
 repositories {
@@ -30,6 +30,8 @@ tasks.named<Jar>("jar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     // Mod Common/ + Server/ + manifest.json must be present in the release jar.
     from(sourceSets.main.get().output.resourcesDir)
+    // Instance-world backups and prefab caches from dev runs must never ship.
+    exclude("**/*.bak", "**/*.lpf")
 }
 
 tasks.register("verifyReleaseJar") {
@@ -84,6 +86,18 @@ hytale {
     // uncomment if you want to develop your mod against the pre-release version of the game.
     //
     //updateChannel = "pre-release"
+
+    // The 0.8 release ships no HytaleServer.aot(.config), and the hytale-mod plugin's runServer setup needs one in
+    // serverDir or the whole configuration fails. Keep the real server jar and give runServer a stub folder with an
+    // empty AOT config until the game ships one. (Same workaround as Aetherhaven.)
+    val realServerDir = serverDir.get().asFile
+    if (listOf("HytaleServer.aot.config", "HytaleServer.aot").none { realServerDir.resolve(it).exists() }) {
+        serverJar = realServerDir.resolve("HytaleServer.jar")
+        val stub = layout.buildDirectory.dir("aot-stub").get().asFile
+        stub.mkdirs()
+        stub.resolve("HytaleServer.aot.config").takeIf { !it.exists() }?.writeText("")
+        serverDir = stub
+    }
 }
 
 java {
@@ -274,3 +288,6 @@ afterEvaluate {
     }
     logger.lifecycle("✅ Task 'runServerNoSync' registered (no post-exit asset sync).")
 }
+
+// CurseForge uploads: ./gradlew publishCurseForge. Settings are in gradle/curseforge.gradle.kts.
+apply(from = "gradle/curseforge.gradle.kts")

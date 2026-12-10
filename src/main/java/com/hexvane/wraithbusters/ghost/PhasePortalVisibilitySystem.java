@@ -7,21 +7,12 @@ import com.hexvane.wraithbusters.game.GameSession;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.component.dependency.Dependency;
-import com.hypixel.hytale.component.dependency.Order;
-import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
-import com.hypixel.hytale.component.SystemGroup;
-import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -29,76 +20,48 @@ import javax.annotation.Nullable;
 /**
  * Humans never see phase portals. Ghosts see both portal sides. Creative and setup builders see all.
  */
-public final class PhasePortalVisibilitySystem extends EntityTickingSystem<EntityStore> {
-    @Nonnull
-    private final Set<Dependency<EntityStore>> dependencies = Collections.singleton(
-        new SystemDependency<>(Order.AFTER, EntityTrackerSystems.HideFromPlayer.class)
-    );
-
-    @Nonnull
-    @Override
-    public Set<Dependency<EntityStore>> getDependencies() {
-        return dependencies;
-    }
-
-    @Nullable
-    @Override
-    public SystemGroup<EntityStore> getGroup() {
-        return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
-    }
-
+public final class PhasePortalVisibilitySystem extends EntityVisibilityFilter {
+    /** Portals carry no component of their own; they are recognised by role in {@link #isHidden}. */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
-        return Query.and(
-            EntityTrackerSystems.EntityViewer.getComponentType(),
-            PlayerRef.getComponentType(),
-            Player.getComponentType()
-        );
+        return EntityTrackerSystems.VisibilitySlot.getComponentType();
     }
 
     @Override
-    public void tick(
-        float dt,
-        int index,
-        @Nonnull ArchetypeChunk<EntityStore> chunk,
-        @Nonnull Store<EntityStore> store,
+    public boolean appliesTo(
+        @Nonnull ArchetypeChunk<EntityStore> viewerChunk,
+        int viewerIndex,
         @Nonnull CommandBuffer<EntityStore> commandBuffer
     ) {
-        World world = store.getExternalData().getWorld();
-        GameSession session = GameRegistry.get().getSessionForWorld(world.getWorldConfig().getUuid());
+        GameSession session = GameRegistry.get()
+            .getSessionForWorld(commandBuffer.getExternalData().getWorld().getWorldConfig().getUuid());
         if (session == null) {
-            return;
+            return false;
         }
-        boolean testMarkers = GhostTestService.hasTestMarkers(session);
-        if (session.getPhase() != GamePhase.ACTIVE && !testMarkers) {
-            return;
+        if (session.getPhase() != GamePhase.ACTIVE && !GhostTestService.hasTestMarkers(session)) {
+            return false;
         }
         if (!PhasePortalMarkerService.hasTrackedPortals(session)) {
-            return;
+            return false;
         }
-
-        PlayerRef playerRef = chunk.getComponent(index, PlayerRef.getComponentType());
-        Player player = chunk.getComponent(index, Player.getComponentType());
-        EntityTrackerSystems.EntityViewer viewer = chunk.getComponent(index, EntityTrackerSystems.EntityViewer.getComponentType());
-        if (playerRef == null || player == null || viewer == null) {
-            return;
+        PlayerRef playerRef = viewerChunk.getComponent(viewerIndex, PlayerRef.getComponentType());
+        Player player = viewerChunk.getComponent(viewerIndex, Player.getComponentType());
+        if (playerRef == null || player == null) {
+            return false;
         }
         UUID uuid = playerRef.getUuid();
-        if (PhasePortalMarkerService.canPlayerSeeAllPhasePortals(session, uuid, player)) {
-            return;
-        }
-        if (PhasePortalMarkerService.canPlayerSeePhasePortals(session, uuid)) {
-            return;
-        }
+        return !PhasePortalMarkerService.canPlayerSeeAllPhasePortals(session, uuid, player)
+            && !PhasePortalMarkerService.canPlayerSeePhasePortals(session, uuid);
+    }
 
-        Iterator<Ref<EntityStore>> iterator = viewer.visible.iterator();
-        while (iterator.hasNext()) {
-            Ref<EntityStore> visibleRef = iterator.next();
-            if (PhasePortalMarkerService.isTrackedPortal(visibleRef, store)) {
-                viewer.hiddenCount++;
-                iterator.remove();
-            }
-        }
+    @Override
+    public boolean isHidden(
+        @Nonnull ArchetypeChunk<EntityStore> viewerChunk,
+        int viewerIndex,
+        @Nonnull Ref<EntityStore> targetRef,
+        @Nonnull CommandBuffer<EntityStore> commandBuffer
+    ) {
+        return PhasePortalMarkerService.isTrackedPortal(targetRef, commandBuffer.getStore());
     }
 }

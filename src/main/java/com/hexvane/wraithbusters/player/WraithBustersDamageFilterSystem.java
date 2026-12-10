@@ -24,7 +24,7 @@ import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -74,7 +74,7 @@ public final class WraithBustersDamageFilterSystem extends DamageEventSystem {
         if (!attackerRef.isValid()) {
             return;
         }
-        NPCEntity attackerNpc = store.getComponent(attackerRef, NPCEntity.getComponentType());
+        NPCComponent attackerNpc = store.getComponent(attackerRef, NPCComponent.getComponentType());
         if (attackerNpc != null
             && WraithBustersConstants.POSSESSABLE_SNAPDRAGON_NPC_ROLE.equals(attackerNpc.getRoleName())
             && victimState != null

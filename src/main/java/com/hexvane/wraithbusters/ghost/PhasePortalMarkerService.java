@@ -29,7 +29,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -291,11 +291,11 @@ public final class PhasePortalMarkerService {
             return;
         }
         Store<EntityStore> store = world.getEntityStore().getStore();
-        Query<EntityStore> query = Query.and(NPCEntity.getComponentType());
+        Query<EntityStore> query = Query.and(NPCComponent.getComponentType());
         List<Ref<EntityStore>> toRemove = new ArrayList<>();
         store.forEachChunk(query, (chunk, commandBuffer) -> {
             for (int i = 0; i < chunk.size(); i++) {
-                NPCEntity npc = chunk.getComponent(i, NPCEntity.getComponentType());
+                NPCComponent npc = chunk.getComponent(i, NPCComponent.getComponentType());
                 if (npc == null || !isPhasePortalRole(npc.getRoleName())) {
                     continue;
                 }

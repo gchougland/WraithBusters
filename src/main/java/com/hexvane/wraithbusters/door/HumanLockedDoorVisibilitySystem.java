@@ -6,89 +6,56 @@ import com.hexvane.wraithbusters.game.GameSession;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.component.dependency.Dependency;
-import com.hypixel.hytale.component.dependency.Order;
-import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
-import com.hypixel.hytale.component.SystemGroup;
-import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** Ghosts never see human locked-door interact markers; humans see them during active rounds. */
-public final class HumanLockedDoorVisibilitySystem extends EntityTickingSystem<EntityStore> {
-    @Nonnull
-    private final Set<Dependency<EntityStore>> dependencies = Collections.singleton(
-        new SystemDependency<>(Order.AFTER, EntityTrackerSystems.HideFromPlayer.class)
-    );
-
-    @Nonnull
-    @Override
-    public Set<Dependency<EntityStore>> getDependencies() {
-        return dependencies;
-    }
-
-    @Nullable
-    @Override
-    public SystemGroup<EntityStore> getGroup() {
-        return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
-    }
-
+public final class HumanLockedDoorVisibilitySystem extends EntityVisibilityFilter {
+    /** Markers carry no component of their own; they are recognised by UUID in {@link #isHidden}. */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
-        return Query.and(
-            EntityTrackerSystems.EntityViewer.getComponentType(),
-            PlayerRef.getComponentType(),
-            Player.getComponentType()
-        );
+        return EntityTrackerSystems.VisibilitySlot.getComponentType();
     }
 
     @Override
-    public void tick(
-        float dt,
-        int index,
-        @Nonnull ArchetypeChunk<EntityStore> chunk,
-        @Nonnull Store<EntityStore> store,
+    public boolean appliesTo(
+        @Nonnull ArchetypeChunk<EntityStore> viewerChunk,
+        int viewerIndex,
         @Nonnull CommandBuffer<EntityStore> commandBuffer
     ) {
-        World world = store.getExternalData().getWorld();
-        GameSession session = GameRegistry.get().getSessionForWorld(world.getWorldConfig().getUuid());
-        if (session == null || session.getPhase() != GamePhase.ACTIVE) {
-            return;
+        GameSession session = activeSession(commandBuffer);
+        if (session == null || !HumanLockedDoorMarkerService.hasTrackedMarkers(session)) {
+            return false;
         }
-        if (!HumanLockedDoorMarkerService.hasTrackedMarkers(session)) {
-            return;
+        PlayerRef playerRef = viewerChunk.getComponent(viewerIndex, PlayerRef.getComponentType());
+        Player player = viewerChunk.getComponent(viewerIndex, Player.getComponentType());
+        if (playerRef == null || player == null) {
+            return false;
         }
+        return !HumanLockedDoorMarkerService.canPlayerSeeMarkers(session, playerRef.getUuid(), player);
+    }
 
-        PlayerRef playerRef = chunk.getComponent(index, PlayerRef.getComponentType());
-        Player player = chunk.getComponent(index, Player.getComponentType());
-        EntityTrackerSystems.EntityViewer viewer = chunk.getComponent(index, EntityTrackerSystems.EntityViewer.getComponentType());
-        if (playerRef == null || player == null || viewer == null) {
-            return;
-        }
-        UUID uuid = playerRef.getUuid();
-        if (HumanLockedDoorMarkerService.canPlayerSeeMarkers(session, uuid, player)) {
-            return;
-        }
+    @Override
+    public boolean isHidden(
+        @Nonnull ArchetypeChunk<EntityStore> viewerChunk,
+        int viewerIndex,
+        @Nonnull Ref<EntityStore> targetRef,
+        @Nonnull CommandBuffer<EntityStore> commandBuffer
+    ) {
+        return HumanLockedDoorMarkerService.isTrackedMarker(targetRef, commandBuffer.getStore());
+    }
 
-        Iterator<Ref<EntityStore>> iterator = viewer.visible.iterator();
-        while (iterator.hasNext()) {
-            Ref<EntityStore> visibleRef = iterator.next();
-            if (HumanLockedDoorMarkerService.isTrackedMarker(visibleRef, store)) {
-                viewer.hiddenCount++;
-                iterator.remove();
-            }
-        }
+    @Nullable
+    private static GameSession activeSession(@Nonnull CommandBuffer<EntityStore> commandBuffer) {
+        GameSession session = GameRegistry.get()
+            .getSessionForWorld(commandBuffer.getExternalData().getWorld().getWorldConfig().getUuid());
+        return session != null && session.getPhase() == GamePhase.ACTIVE ? session : null;
     }
 }

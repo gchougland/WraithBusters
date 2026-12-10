@@ -41,7 +41,7 @@ public final class TempleCandleInteraction extends WraithBustersBlockInteraction
             .build();
 
     @Override
-    protected void interactWithBlock(
+    protected void interactWithWorldBlock(
         @Nonnull World world,
         @Nonnull CommandBuffer<EntityStore> commandBuffer,
         @Nonnull InteractionType type,

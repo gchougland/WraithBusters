@@ -22,7 +22,7 @@ import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
@@ -79,7 +79,7 @@ public final class PossessableSnapdragonService {
             return;
         }
         Ref<EntityStore> entityRef = pair.first();
-        NPCEntity npcEntity = store.getComponent(entityRef, NPCEntity.getComponentType());
+        NPCComponent npcEntity = store.getComponent(entityRef, NPCComponent.getComponentType());
         if (npcEntity == null) {
             return;
         }
@@ -121,7 +121,7 @@ public final class PossessableSnapdragonService {
                 toRemove.add(spawn);
                 continue;
             }
-            NPCEntity npcEntity = store.getComponent(ref, NPCEntity.getComponentType());
+            NPCComponent npcEntity = store.getComponent(ref, NPCComponent.getComponentType());
             if (npcEntity == null) {
                 toRemove.add(spawn);
                 continue;
@@ -152,7 +152,7 @@ public final class PossessableSnapdragonService {
         @Nonnull GameSession session,
         @Nonnull Store<EntityStore> store,
         @Nonnull Ref<EntityStore> entityRef,
-        @Nonnull NPCEntity npcEntity,
+        @Nonnull NPCComponent npcEntity,
         @Nullable Ref<EntityStore> preferredHuman,
         double ignoreDuration
     ) {
@@ -185,7 +185,7 @@ public final class PossessableSnapdragonService {
         @Nonnull GameSession session,
         @Nonnull World world,
         @Nonnull Store<EntityStore> store,
-        @Nonnull NPCEntity npcEntity,
+        @Nonnull NPCComponent npcEntity,
         @Nonnull Ref<EntityStore> snapdragonRef
     ) {
         Ref<EntityStore> current = NpcSupportUtil.markedEntitySupport(snapdragonRef, store)

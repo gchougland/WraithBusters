@@ -24,7 +24,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -92,11 +92,11 @@ public final class SlothPortraitService {
             return;
         }
         Store<EntityStore> store = world.getEntityStore().getStore();
-        Query<EntityStore> query = Query.and(NPCEntity.getComponentType());
+        Query<EntityStore> query = Query.and(NPCComponent.getComponentType());
         List<Ref<EntityStore>> toRemove = new ArrayList<>();
         store.forEachChunk(query, (chunk, commandBuffer) -> {
             for (int i = 0; i < chunk.size(); i++) {
-                NPCEntity npc = chunk.getComponent(i, NPCEntity.getComponentType());
+                NPCComponent npc = chunk.getComponent(i, NPCComponent.getComponentType());
                 if (npc == null || !isPortraitRole(npc.getRoleName())) {
                     continue;
                 }
@@ -160,7 +160,7 @@ public final class SlothPortraitService {
             if (entry.npcRef == null || !entry.npcRef.isValid()) {
                 continue;
             }
-            NPCEntity npc = store.getComponent(entry.npcRef, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(entry.npcRef, NPCComponent.getComponentType());
             if (npc == null) {
                 continue;
             }
@@ -371,7 +371,7 @@ public final class SlothPortraitService {
         );
         entry.lastPoseIndex = -1;
         entry.nextBlinkAtMs = 0L;
-        NPCEntity npc = store.getComponent(entry.npcRef, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(entry.npcRef, NPCComponent.getComponentType());
         if (npc != null) {
             npc.playAnimation(entry.npcRef, AnimationSlot.Status, SlothPortraitGazeUtil.poseName(centerPose), store);
             entry.lastPoseIndex = centerPose;

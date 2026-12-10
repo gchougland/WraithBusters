@@ -1,5 +1,6 @@
 package com.hexvane.wraithbusters.possessable;
 
+import com.hexvane.wraithbusters.WraithBustersScheduler;
 import com.hexvane.wraithbusters.WraithBustersConstants;
 import com.hexvane.wraithbusters.block.StatueFillerRepairService;
 import com.hexvane.wraithbusters.config.WraithBustersPluginConfig;
@@ -16,7 +17,6 @@ import com.hexvane.wraithbusters.util.StatueRotationUtil;
 import com.hexvane.wraithbusters.util.WraithBustersSoundUtil;
 import com.hypixel.hytale.assetstore.map.IndexedLookupTableAssetMap;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
@@ -106,12 +106,12 @@ public final class SwordStatueSwingService {
         });
 
         long damageDelayMs = config.getStatueSwingDamageDelayTicks() * 50L;
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(
+        WraithBustersScheduler.schedule(
             () -> DeferredWorldTasks.run(world, () -> damageHumansInFront(world, anchor, config)),
             damageDelayMs,
             TimeUnit.MILLISECONDS
         );
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(
+        WraithBustersScheduler.schedule(
             () -> DeferredWorldTasks.run(world, () -> resetSwingState(world, anchor)),
             durationMs,
             TimeUnit.MILLISECONDS

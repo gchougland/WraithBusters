@@ -6,21 +6,11 @@ import com.hexvane.wraithbusters.game.GameSession;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.component.SystemGroup;
-import com.hypixel.hytale.component.dependency.Dependency;
-import com.hypixel.hytale.component.dependency.Order;
-import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
-import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -29,77 +19,56 @@ import javax.annotation.Nullable;
  * Enforces team visibility every tick. Humans cannot see ghosts or spectators during an active round,
  * even when entity markers bypass {@code HiddenPlayersManager}.
  */
-public final class GhostPlayerVisibilitySystem extends EntityTickingSystem<EntityStore> {
-    @Nonnull
-    private final Set<Dependency<EntityStore>> dependencies = Collections.singleton(
-        new SystemDependency<>(Order.AFTER, EntityTrackerSystems.HideFromPlayer.class)
-    );
-
-    @Nonnull
-    @Override
-    public Set<Dependency<EntityStore>> getDependencies() {
-        return dependencies;
-    }
-
-    @Nullable
-    @Override
-    public SystemGroup<EntityStore> getGroup() {
-        return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
-    }
-
+public final class GhostPlayerVisibilitySystem extends EntityVisibilityFilter {
+    /** Only other players can be hidden. */
     @Nonnull
     @Override
     public Query<EntityStore> getQuery() {
-        return Query.and(
-            EntityTrackerSystems.EntityViewer.getComponentType(),
-            PlayerRef.getComponentType(),
-            Player.getComponentType()
-        );
+        return PlayerRef.getComponentType();
     }
 
     @Override
-    public void tick(
-        float dt,
-        int index,
-        @Nonnull ArchetypeChunk<EntityStore> chunk,
-        @Nonnull Store<EntityStore> store,
+    public boolean appliesTo(
+        @Nonnull ArchetypeChunk<EntityStore> viewerChunk,
+        int viewerIndex,
         @Nonnull CommandBuffer<EntityStore> commandBuffer
     ) {
-        World world = store.getExternalData().getWorld();
-        GameSession session = GameRegistry.get().getSessionForWorld(world.getWorldConfig().getUuid());
-        if (session == null || session.getPhase() != GamePhase.ACTIVE) {
-            return;
+        GameSession session = activeSession(commandBuffer);
+        if (session == null) {
+            return false;
         }
-
-        PlayerRef viewerPlayerRef = chunk.getComponent(index, PlayerRef.getComponentType());
-        Player viewer = chunk.getComponent(index, Player.getComponentType());
-        EntityTrackerSystems.EntityViewer viewerComponent = chunk.getComponent(
-            index,
-            EntityTrackerSystems.EntityViewer.getComponentType()
-        );
-        if (viewerPlayerRef == null || viewer == null || viewerComponent == null) {
-            return;
+        PlayerRef viewerPlayerRef = viewerChunk.getComponent(viewerIndex, PlayerRef.getComponentType());
+        Player viewer = viewerChunk.getComponent(viewerIndex, Player.getComponentType());
+        if (viewerPlayerRef == null || viewer == null) {
+            return false;
         }
         UUID viewerUuid = viewerPlayerRef.getUuid();
         if (TeamSetupService.canBypassTeamVisibility(viewerUuid, viewer)) {
-            return;
+            return false;
         }
-        if (session.getPlayers().get(viewerUuid) == null) {
-            return;
-        }
+        return session.getPlayers().get(viewerUuid) != null;
+    }
 
-        Iterator<Ref<EntityStore>> iterator = viewerComponent.visible.iterator();
-        while (iterator.hasNext()) {
-            Ref<EntityStore> visibleRef = iterator.next();
-            PlayerRef targetPlayerRef = store.getComponent(visibleRef, PlayerRef.getComponentType());
-            if (targetPlayerRef == null) {
-                continue;
-            }
-            if (TeamSetupService.shouldViewerSeeSessionPlayer(session, viewerUuid, targetPlayerRef.getUuid())) {
-                continue;
-            }
-            viewerComponent.hiddenCount++;
-            iterator.remove();
+    @Override
+    public boolean isHidden(
+        @Nonnull ArchetypeChunk<EntityStore> viewerChunk,
+        int viewerIndex,
+        @Nonnull Ref<EntityStore> targetRef,
+        @Nonnull CommandBuffer<EntityStore> commandBuffer
+    ) {
+        GameSession session = activeSession(commandBuffer);
+        PlayerRef viewerPlayerRef = viewerChunk.getComponent(viewerIndex, PlayerRef.getComponentType());
+        PlayerRef targetPlayerRef = commandBuffer.getComponent(targetRef, PlayerRef.getComponentType());
+        if (session == null || viewerPlayerRef == null || targetPlayerRef == null) {
+            return false;
         }
+        return !TeamSetupService.shouldViewerSeeSessionPlayer(session, viewerPlayerRef.getUuid(), targetPlayerRef.getUuid());
+    }
+
+    @Nullable
+    private static GameSession activeSession(@Nonnull CommandBuffer<EntityStore> commandBuffer) {
+        GameSession session = GameRegistry.get()
+            .getSessionForWorld(commandBuffer.getExternalData().getWorld().getWorldConfig().getUuid());
+        return session != null && session.getPhase() == GamePhase.ACTIVE ? session : null;
     }
 }

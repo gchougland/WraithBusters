@@ -1,5 +1,6 @@
 package com.hexvane.wraithbusters.possessable;
 
+import com.hexvane.wraithbusters.WraithBustersScheduler;
 import com.hexvane.wraithbusters.WraithBustersConstants;
 import com.hexvane.wraithbusters.arena.PossessableMarker;
 import com.hexvane.wraithbusters.block.StatueFillerRepairService;
@@ -16,7 +17,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.Direction;
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.entity.DespawnComponent;
@@ -92,7 +92,7 @@ public final class WatcherStatueBurstService {
         long shotDelayMs = config.getWatcherFeatherShotDelayTicks() * 50L;
         for (int shot = 0; shot < shotCount; shot++) {
             long delayMs = shot * shotDelayMs;
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(
+            WraithBustersScheduler.schedule(
                 () -> DeferredWorldTasks.run(
                     world,
                     () -> fireShot(world, blockPos, anchor, marker, ghostRef)

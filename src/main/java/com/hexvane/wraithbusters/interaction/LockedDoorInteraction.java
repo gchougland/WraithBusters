@@ -20,6 +20,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -43,6 +44,7 @@ public final class LockedDoorInteraction extends WraithBustersBlockInteractionBa
         @Nonnull InteractionContext context,
         @Nullable ItemStack itemInHand,
         @Nonnull World world,
+        @Nonnull ChunkGrid chunkGrid,
         @Nonnull Vector3i targetBlock
     ) {
         if (type != InteractionType.Use || blocksNonHumanDoorUser(context)) {
@@ -51,7 +53,7 @@ public final class LockedDoorInteraction extends WraithBustersBlockInteractionBa
     }
 
     @Override
-    protected void interactWithBlock(
+    protected void interactWithWorldBlock(
         @Nonnull World world,
         @Nonnull CommandBuffer<EntityStore> commandBuffer,
         @Nonnull InteractionType type,

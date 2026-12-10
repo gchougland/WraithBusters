@@ -32,7 +32,7 @@ public final class ExorcismInteraction extends WraithBustersBlockInteractionBase
             .build();
 
     @Override
-    protected void interactWithBlock(
+    protected void interactWithWorldBlock(
         @Nonnull World world,
         @Nonnull CommandBuffer<EntityStore> commandBuffer,
         @Nonnull InteractionType type,
